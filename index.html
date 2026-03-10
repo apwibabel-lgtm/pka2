@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PKA Digital Organization — Hook & Check-In</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Syne:wght@700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2440;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --text: #f0f6ff;
+    --muted: #6b7fa3;
+    --border: rgba(0,229,255,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124,58,237,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 90%, rgba(0,229,255,0.08) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .grid-overlay {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 24px;
+    backdrop-filter: blur(10px);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-dot {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .header-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .header-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .timer-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 8px 16px;
+  }
+
+  .timer-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: blink 1.5s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .timer-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 500;
+    min-width: 40px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: 0.3px;
+  }
+
+  .tab.active {
+    background: linear-gradient(135deg, var(--accent2), #5b21b6);
+    color: white;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+  }
+
+  .tab:hover:not(.active) {
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+  }
+
+  /* Panels */
+  .panel { display: none; animation: fadeIn 0.4s ease; }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Slide card */
+  .slide-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .slide-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--accent), #00b4cc);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: #000;
+    flex-shrink: 0;
+  }
+
+  .step-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .slide-body {
+    padding: 28px;
+  }
+
+  /* Opsi A — Pertanyaan */
+  .big-question {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.3;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--text), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .question-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+
+  /* Chat input */
+  .chat-area {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .chat-messages {
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .chat-msg {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .chat-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  .chat-bubble {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 0 12px 12px 12px;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .chat-bubble .name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .chat-input-row input {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .chat-input-row input:focus {
+    border-color: var(--accent);
+  }
+
+  .chat-input-row input::placeholder { color: var(--muted); }
+
+  .btn-send {
+    background: linear-gradient(135deg, var(--accent), #00b4cc);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    color: #000;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-send:hover { transform: scale(1.04); box-shadow: 0 4px 16px rgba(0,229,255,0.3); }
+
+  /* Opsi B — Fakta */
+  .fact-display {
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  .fact-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 80px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent3), #f97316);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .fact-label {
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .fact-source {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .fact-divider {
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent3), transparent);
+    margin: 20px auto;
+    border-radius: 2px;
+  }
+
+  .fact-question {
+    font-size: 16px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .fact-subq {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .reaction-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .reaction-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 10px 20px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .reaction-btn:hover {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.08);
+    color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .reaction-btn.selected {
+    background: rgba(0,229,255,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .reaction-count {
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Opsi C — Polling */
+  .poll-question {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .poll-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .poll-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .poll-option {
+    position: relative;
+    cursor: pointer;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    transition: all 0.25s;
+  }
+
+  .poll-option:hover {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.05);
+    transform: translateX(4px);
+  }
+
+  .poll-option.voted {
+    border-color: var(--accent2);
+  }
+
+  .poll-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(124,58,237,0.25), transparent);
+    border-radius: 14px;
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .poll-option-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+  }
+
+  .poll-icon {
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .poll-text {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .poll-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent2);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* Results summary */
+  .result-summary {
+    margin-top: 20px;
+    padding: 16px;
+    background: rgba(124,58,237,0.08);
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    display: none;
+  }
+
+  .result-summary.show { display: block; animation: fadeIn 0.4s ease; }
+  .result-summary strong { color: var(--accent); }
+
+  /* Bottom bar */
+  .bottom-bar {
+    margin-top: auto;
+    padding-top: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .tip-box {
+    flex: 1;
+    background: rgba(245,158,11,0.06);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--accent3);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .tip-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  .btn-present {
+    background: linear-gradient(135deg, var(--accent2), #4c1d95);
+    border: none;
+    border-radius: 12px;
+    padding: 13px 24px;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.35);
+  }
+
+  .btn-present:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(124,58,237,0.5); }
+
+  /* Progress dots */
+  .progress-dots {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s;
+  }
+
+  .dot.active {
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(0,229,255,0.5);
+    width: 24px;
+    border-radius: 4px;
+  }
+
+  /* Mode label */
+  .mode-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  /* Separator */
+  .sep { 
+    height: 1px; 
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 20px 0;
+  }
+
+  /* Instruction chip */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 11px;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 16px;
+  }
+
+  /* Highlight box */
+  .highlight {
+    background: rgba(124,58,237,0.08);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 10px 10px 0;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 16px;
+    line-height: 1.6;
+  }
+
+  .highlight strong { color: var(--text); }
+
+  @media (max-width: 600px) {
+    .big-question { font-size: 20px; }
+    .fact-number { font-size: 56px; }
+    .tab { font-size: 10px; padding: 8px 10px; }
+    .bottom-bar { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-overlay"></div>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-dot">⚡</div>
+      <div>
+        <div class="header-title">PKA · Digital Organization</div>
+        <div class="header-sub">Hook & Check-In · Menit 01–05</div>
+      </div>
+    </div>
+    <div class="timer-badge">
+      <div class="timer-dot"></div>
+      <div class="timer-text" id="timerDisplay">05:00</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(0)">⚡ Opsi A — Pertanyaan</button>
+    <button class="tab" onclick="switchTab(1)">📊 Opsi B — Fakta</button>
+    <button class="tab" onclick="switchTab(2)">🗳️ Opsi C — Polling</button>
+  </div>
+
+  <!-- Progress Dots -->
+  <div class="progress-dots">
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <!-- PANEL A — PERTANYAAN PROVOKATIF -->
+  <div class="panel active" id="panel-0">
+
+    <div class="slide-card">
+      <div class="slide-header">
+        <div class="step-num">A</div>
+        <div>
+          <div class="step-label">Opsi Pembuka</div>
+          <div class="step-title">Pertanyaan Provokatif + Chat Respon</div>
+        </div>
+      </div>
+      <div class="slide-body">
+
+        <div class="chip">🎯 Tampilkan di layar — peserta ketik jawaban di chat</div>
+
+        <div class="big-question">
+          Berapa jam per hari Anda habiskan untuk pekerjaan yang bisa diotomasi?
+        </div>
+        <div class="question-sub">Ketik jawaban Anda di kolom chat di bawah ini ↓</div>
+
+        <div class="chat-area">
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-msg">
+              <div class="chat-avatar" style="background: linear-gradient(135deg,#7c3aed,#4c1d95);">F</div>
+              <div class="chat-bubble">
+                <div class="name">Fasilitator</div>
+                Selamat pagi! Langsung saja — tanpa basa-basi. Berapa jam per hari Anda habiskan untuk pekerjaan berulang yang sebenarnya bisa dikerjakan sistem? 🤔
+              </div>
+            </div>
+            <div class="chat-msg">
+              <div class="chat-avatar" style="background: linear-gradient(135deg,#059669,#065f46);">R</div>
+              <div class="chat-bubble">
+                <div class="name">Rudi — Kepala Bidang Perencanaan</div>
+                Wah, kalau dihitung jujur... sekitar 3 jam lebih tiap hari buat rekap laporan manual 😅
+              </div>
+            </div>
+            <div class="chat-msg">
+              <div class="chat-avatar" style="background: linear-gradient(135deg,#d97706,#92400e);">S</div>
+              <div class="chat-bubble">
+                <div class="name">Sari — Kepala Bagian Umum</div>
+                Hampir 2-3 jam untuk koordinasi yang seharusnya bisa lewat sistem terintegrasi
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Ketik jawaban Anda di sini..." onkeydown="if(event.key==='Enter') sendChat()"/>
+            <button class="btn-send" onclick="sendChat()">Kirim →</button>
+          </div>
+        </div>
+
+        <div class="highlight">
+          <strong>💡 Panduan Fasilitator:</strong> Setelah 2–3 menit, baca 2–3 jawaban yang menarik. Komentari dengan: <em>"Kalau dijumlah dalam setahun — bayangkan berapa ratus jam produktivitas yang hilang. Itulah yang ingin kita ubah hari ini."</em>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PANEL B — FAKTA MENGEJUTKAN -->
+  <div class="panel" id="panel-1">
+
+    <div class="slide-card">
+      <div class="slide-header">
+        <div class="step-num">B</div>
+        <div>
+          <div class="step-label">Opsi Pembuka</div>
+          <div class="step-title">Fakta Mengejutkan + Reaksi Peserta</div>
+        </div>
+      </div>
+      <div class="slide-body">
+
+        <div class="chip">📊 Tampilkan data — minta peserta pilih reaksi</div>
+
+        <div class="fact-display">
+          <div class="fact-number" id="animNum">77</div>
+          <div class="fact-label">Peringkat Indonesia dalam UN E-Government Index</div>
+          <div class="fact-source">↑ dari 193 negara · United Nations 2024</div>
+
+          <div class="fact-divider"></div>
+
+          <div style="display:flex; gap:24px; justify-content:center; flex-wrap:wrap; margin-bottom:20px;">
+            <div style="text-align:center;">
+              <div style="font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--accent);">3-4 jam</div>
+              <div style="font-size:12px;color:var(--muted);">rata-rata ASN untuk kerja administratif/hari</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--accent3);">5 menit</div>
+              <div style="font-size:12px;color:var(--muted);">Estonia selesaikan hampir semua layanan publik</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:#a78bfa;">70%</div>
+              <div style="font-size:12px;color:var(--muted);">pengurangan waktu layanan setelah digitalisasi</div>
+            </div>
+          </div>
+
+          <div class="fact-question">Percaya atau tidak?</div>
+          <div class="fact-subq">Pilih reaksi Anda terhadap data di atas ↓</div>
+
+          <div class="reaction-row" id="reactionRow">
+            <button class="reaction-btn" onclick="selectReaction(this, 'shocked')">
+              😱 Mengejutkan! <span class="reaction-count" id="r-shocked">0</span>
+            </button>
+            <button class="reaction-btn" onclick="selectReaction(this, 'agree')">
+              ✅ Sudah tahu <span class="reaction-count" id="r-agree">0</span>
+            </button>
+            <button class="reaction-btn" onclick="selectReaction(this, 'doubt')">
+              🤔 Meragukan <span class="reaction-count" id="r-doubt">0</span>
+            </button>
+            <button class="reaction-btn" onclick="selectReaction(this, 'motivated')">
+              🔥 Termotivasi! <span class="reaction-count" id="r-motivated">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="highlight">
+          <strong>💡 Panduan Fasilitator:</strong> Tampilkan hasil reaksi real-time. Bahas yang paling banyak dipilih: <em>"Yang pilih 'meragukan' — bagus, kita butuh skeptisisme. Yang pilih 'termotivasi' — itulah semangat yang akan kita bangun bersama."</em>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PANEL C — POLLING -->
+  <div class="panel" id="panel-2">
+
+    <div class="slide-card">
+      <div class="slide-header">
+        <div class="step-num">C</div>
+        <div>
+          <div class="step-label">Opsi Pembuka</div>
+          <div class="step-title">Polling Posisi Digital Instansi</div>
+        </div>
+      </div>
+      <div class="slide-body">
+
+        <div class="chip">🗳️ Satu klik — hasil tampil langsung di layar</div>
+
+        <div class="poll-question">Di mana posisi instansi Anda saat ini?</div>
+        <div class="poll-sub">Pilih yang paling mendekati kondisi nyata unit kerja Anda 👇</div>
+
+        <div class="poll-options" id="pollOptions">
+
+          <div class="poll-option" onclick="vote(0)">
+            <div class="poll-bar" style="width:0%"></div>
+            <div class="poll-option-inner">
+              <div class="poll-icon">📄</div>
+              <div class="poll-text">Masih manual — dokumen fisik, sedikit sekali sistem digital</div>
+              <div class="poll-pct">0%</div>
+            </div>
+          </div>
+
+          <div class="poll-option" onclick="vote(1)">
+            <div class="poll-bar" style="width:0%"></div>
+            <div class="poll-option-inner">
+              <div class="poll-icon">💻</div>
+              <div class="poll-text">Sudah pakai sistem, tapi belum terintegrasi antar unit</div>
+              <div class="poll-pct">0%</div>
+            </div>
+          </div>
+
+          <div class="poll-option" onclick="vote(2)">
+            <div class="poll-bar" style="width:0%"></div>
+            <div class="poll-option-inner">
+              <div class="poll-icon">🔗</div>
+              <div class="poll-text">Sistem terintegrasi, data bisa diakses real-time</div>
+              <div class="poll-pct">0%</div>
+            </div>
+          </div>
+
+          <div class="poll-option" onclick="vote(3)">
+            <div class="poll-bar" style="width:0%"></div>
+            <div class="poll-option-inner">
+              <div class="poll-icon">🚀</div>
+              <div class="poll-text">Transformasi digital berjalan — keputusan berbasis data</div>
+              <div class="poll-pct">0%</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="result-summary" id="resultSummary">
+          <strong id="resultText"></strong>
+        </div>
+
+        <div class="highlight">
+          <strong>💡 Panduan Fasilitator:</strong> Setelah hasil muncul, katakan: <em>"Lihat ini — inilah potret kita hari ini. Tidak ada yang salah. Tujuan kita bersama: bergerak minimal satu level ke atas sebelum pelatihan ini selesai."</em>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="bottom-bar">
+    <div class="tip-box">
+      <div class="tip-icon">⏱️</div>
+      <div>
+        <strong style="color:var(--accent3);display:block;margin-bottom:2px;">Tips Fasilitator</strong>
+        Gunakan hanya <strong>1 Opsi</strong> per sesi. Mulai timer saat layar muncul. Jangan tunggu semua peserta siap — langsung mulai, buat mereka terdorong ikut.
+      </div>
+    </div>
+    <button class="btn-present" onclick="toggleTimer()">
+      ▶ Mulai Timer
+    </button>
+  </div>
+
+</div>
+
+<script>
+  // ─── Tab Switch ───
+  const panels = document.querySelectorAll('.panel');
+  const tabs = document.querySelectorAll('.tab');
+
+  function switchTab(idx) {
+    panels.forEach((p,i) => p.classList.toggle('active', i===idx));
+    tabs.forEach((t,i) => t.classList.toggle('active', i===idx));
+  }
+
+  // ─── Timer ───
+  let seconds = 300;
+  let timerRunning = false;
+  let timerInterval = null;
+  const timerEl = document.getElementById('timerDisplay');
+  const timerBtn = document.querySelector('.btn-present');
+
+  // Animate progress dots with timer
+  const dots = document.querySelectorAll('.dot');
+
+  function updateDots() {
+    const elapsed = 300 - seconds;
+    const step = Math.floor(elapsed / 60);
+    dots.forEach((d,i) => d.classList.toggle('active', i===step));
+  }
+
+  function toggleTimer() {
+    if (!timerRunning) {
+      timerRunning = true;
+      timerBtn.textContent = '⏸ Pause Timer';
+      timerInterval = setInterval(() => {
+        if (seconds <= 0) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          timerEl.textContent = '00:00';
+          timerEl.style.color = '#f87171';
+          timerBtn.textContent = '🔄 Reset';
+          return;
+        }
+        seconds--;
+        const m = String(Math.floor(seconds/60)).padStart(2,'0');
+        const s = String(seconds%60).padStart(2,'0');
+        timerEl.textContent = `${m}:${s}`;
+        updateDots();
+      }, 1000);
+    } else {
+      if (seconds <= 0) {
+        seconds = 300;
+        timerEl.textContent = '05:00';
+        timerEl.style.color = 'var(--accent)';
+        timerBtn.textContent = '▶ Mulai Timer';
+        timerRunning = false;
+        dots.forEach((d,i) => d.classList.toggle('active', i===0));
+        return;
+      }
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerBtn.textContent = '▶ Lanjut Timer';
+    }
+  }
+
+  // ─── Chat ───
+  const avatarColors = [
+    'linear-gradient(135deg,#0ea5e9,#0369a1)',
+    'linear-gradient(135deg,#ec4899,#be185d)',
+    'linear-gradient(135deg,#10b981,#065f46)',
+    'linear-gradient(135deg,#f59e0b,#92400e)',
+    'linear-gradient(135deg,#8b5cf6,#4c1d95)',
+  ];
+  const names = ['Ahmad','Dewi','Budi','Sinta','Hendra','Rina','Doni','Maya'];
+  let nameIdx = 2;
+
+  function sendChat() {
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    const container = document.getElementById('chatMessages');
+    const color = avatarColors[nameIdx % avatarColors.length];
+    const name = names[nameIdx % names.length];
+    nameIdx++;
+
+    const div = document.createElement('div');
+    div.className = 'chat-msg';
+    div.innerHTML = `
+      <div class="chat-avatar" style="background:${color};">${name[0]}</div>
+      <div class="chat-bubble">
+        <div class="name">${name} — Peserta</div>
+        ${msg}
+      </div>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    input.value = '';
+  }
+
+  // ─── Reactions ───
+  const reactionCounts = { shocked:0, agree:0, doubt:0, motivated:0 };
+  let selectedReaction = null;
+
+  function selectReaction(btn, key) {
+    if (selectedReaction === key) return;
+    if (selectedReaction) reactionCounts[selectedReaction]--;
+    selectedReaction = key;
+    reactionCounts[key]++;
+
+    document.querySelectorAll('.reaction-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+
+    document.getElementById('r-shocked').textContent = reactionCounts.shocked;
+    document.getElementById('r-agree').textContent = reactionCounts.agree;
+    document.getElementById('r-doubt').textContent = reactionCounts.doubt;
+    document.getElementById('r-motivated').textContent = reactionCounts.motivated;
+  }
+
+  // Number animation
+  function animateNum(target, duration=1500) {
+    const el = document.getElementById('animNum');
+    const start = 0;
+    const step = (timestamp) => {
+      const progress = Math.min((timestamp - startTime) / duration, 1);
+      el.textContent = Math.round(start + (target - start) * progress);
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    let startTime;
+    requestAnimationFrame((ts) => { startTime = ts; step(ts); });
+  }
+  setTimeout(() => animateNum(77), 600);
+
+  // ─── Poll ───
+  const votes = [0, 0, 0, 0];
+  let hasVoted = false;
+
+  function vote(idx) {
+    if (hasVoted) return;
+    hasVoted = true;
+    votes[idx]++;
+
+    // Simulate other voters
+    const fakeTotal = Math.floor(Math.random()*8)+8;
+    for(let i=0;i<fakeTotal;i++) {
+      const weights = [0.25, 0.45, 0.2, 0.1];
+      let r = Math.random(), cumul = 0;
+      for(let j=0;j<4;j++){
+        cumul += weights[j];
+        if(r<=cumul){ votes[j]++; break; }
+      }
+    }
+
+    const total = votes.reduce((a,b)=>a+b,0);
+    const options = document.querySelectorAll('.poll-option');
+    options.forEach((opt, i) => {
+      const pct = Math.round((votes[i]/total)*100);
+      opt.querySelector('.poll-bar').style.width = pct+'%';
+      opt.querySelector('.poll-pct').textContent = pct+'%';
+      if(i===idx) opt.classList.add('voted');
+    });
+
+    const maxIdx = votes.indexOf(Math.max(...votes));
+    const labels = ['masih manual','dalam tahap awal digitalisasi','cukup digital','dalam transformasi aktif'];
+    const summary = document.getElementById('resultSummary');
+    document.getElementById('resultText').innerHTML =
+      `📊 Total ${total} responden · Mayoritas instansi peserta <strong>${labels[maxIdx]}</strong>. Ini adalah titik awal kita hari ini.`;
+    summary.classList.add('show');
+  }
+</script>
+</body>
+</html>
